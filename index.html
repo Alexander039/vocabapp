@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vokabeltrainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#2141d4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vokabeln">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1322);--ink:light-dark(#0c1220,#eef1f8);--mut:light-dark(#596278,#9aa3ba);--line:light-dark(#e2e6ef,#243049);--soft:light-dark(#f2f4fa,#151d31);--blue:light-dark(#2141d4,#7088ff);--blueink:light-dark(#ffffff,#0d1322);--red:light-dark(#e23b33,#ff6b61);--amb:light-dark(#b86e00,#f0a93a);--grn:light-dark(#1d8048,#4cc77f);--band:light-dark(#2141d4,#1a2a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.pri{background:var(--blue);color:var(--blueink)}
+.ghost{background:transparent;border:1px solid var(--line)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+h1,h2,h3{line-height:1.1;margin:0}
+.mut{color:var(--mut)}.small{font-size:14px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.brand{font:700 20px/1 Fraunces,serif;letter-spacing:.2px}
+.brand span{color:#ff8a82}
+#banner{background:var(--amb);color:#111;padding:8px 16px;font-size:14px;text-align:center}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{flex:1;max-width:220px;text-align:center;padding:10px 4px 12px;color:var(--mut);text-decoration:none;font-weight:600;font-size:14px}
+nav.tabs a b{display:block;font-size:20px;line-height:1.1}
+nav.tabs a.on{color:var(--blue)}
+</style>
+<header class="top"><div class="wrap"><div class="brand">Vocab<span>.</span>trainer</div><div class="small" id="hdr-info"></div></div></header>
+<div id="banner" class="hidden"></div>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:20px 0 28px}
+.hero .big{font:700 64px/1 Fraunces,serif}
+.hero p{margin:6px 0 0;opacity:.9}
+.hero .row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between}
+.hero button.pri{background:#fff;color:#1b36b8;font-size:17px;min-height:52px;padding:0 24px}
+.hero .sub{display:flex;gap:18px;margin-top:10px;font-size:15px}
+.hero .sub b{font-size:20px;display:block}
+.sec{padding:20px 0}
+.sec h2{font-size:20px;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{background:transparent;min-height:40px;font-size:15px;padding:0 6px}
+.seg button.on{background:var(--bg);color:var(--blue);box-shadow:0 1px 3px #0002}
+.setpick{display:grid;gap:8px}
+.setpick label{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
+.setpick input{width:22px;height:22px;flex:none;accent-color:var(--blue)}
+.setpick .nm{flex:1;font-weight:600}
+.nm .sub{display:block;font-weight:400}
+.pill{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.pill.due{background:var(--blue);color:var(--blueink)}
+.empty{padding:28px 16px;text-align:center;border:2px dashed var(--line);border-radius:16px}
+</style>
+<main id="v-lernen" class="view">
+  <section class="hero"><div class="wrap">
+    <div class="row">
+      <div><div class="big" id="h-due">–</div><p id="h-due-l">Karten heute fällig</p>
+        <div class="sub"><div><b id="h-new">–</b>neue</div><div><b id="h-streak">–</b>Tage Serie</div></div></div>
+      <button class="pri" id="btn-start">Lernen starten</button>
+    </div>
+  </div></section>
+  <div class="wrap">
+    <section class="sec"><h2>Richtung</h2>
+      <div class="seg" id="dir-seg"><button data-d="fd">FR → DE</button><button data-d="df">DE → FR</button><button data-d="mix">Gemischt</button></div>
+    </section>
+    <section class="sec"><h2>Lernsets</h2><div class="setpick" id="learn-sets"></div>
+      <p class="small mut" id="learn-extra"></p>
+    </section>
+  </div>
+</main>
+
+<style>
+#v-study{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
+.st-top{display:flex;align-items:center;gap:12px;padding:10px 16px}
+.st-top .bar{flex:1;height:8px;background:var(--soft);border-radius:9px;overflow:hidden}
+.st-top .bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .25s}
+.st-body{flex:1;display:flex;flex-direction:column;max-width:640px;width:100%;margin:0 auto;padding:4px 16px 16px;gap:14px;overflow:auto}
+.card{flex:1;min-height:300px;border-radius:22px;background:var(--soft);border:1px solid var(--line);padding:24px 20px;display:flex;flex-direction:column;cursor:pointer;position:relative}
+.card .tag{font-size:13px;color:var(--mut);font-weight:600}
+.card .front{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:6px}
+.card .w{font:700 clamp(28px,8vw,44px)/1.1 Fraunces,serif;overflow-wrap:anywhere}
+.card .pr{color:var(--blue);font-weight:600}
+.card .back{border-top:1px solid var(--line);margin-top:16px;padding-top:16px;display:grid;gap:10px}
+.card .back .t{font-size:22px;font-weight:700}
+.card .back .en{color:var(--mut)}
+.card .back .ex{font-style:italic}
+.card .back .nt{font-size:14px;color:var(--mut)}
+.card .hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:13px;color:var(--mut)}
+.rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rate button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;min-height:60px;color:#fff;font-size:15px}
+.rate button small{font-weight:500;opacity:.85;font-size:12px}
+.r0{background:var(--red)}.r1{background:var(--amb)}.r2{background:var(--blue)}.r3{background:var(--grn)}
+:root .rate button{color:light-dark(#fff,#0d1322)}
+.flipbtn{width:100%;min-height:56px;font-size:17px}
+.done{text-align:center;padding:40px 16px;display:grid;gap:12px;justify-items:center}
+.done .big{font:700 56px/1 Fraunces,serif;color:var(--blue)}
+</style>
+<div id="v-study" class="hidden">
+  <div class="st-top"><button class="ghost" id="st-exit">Beenden</button><div class="bar"><i id="st-bar"></i></div><span class="small mut" id="st-count"></span></div>
+  <div class="st-body" id="st-body"></div>
+</div>
+
+<style>
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:left;width:100%;min-height:56px;font-weight:400}
+.item .nm{flex:1;font-weight:600}
+.item .sub{display:block;font-weight:400;color:var(--mut);font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--line)}
+.dot.l{background:var(--amb)}.dot.s{background:var(--grn)}
+.pagehead{padding:20px 0 4px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pagehead h1{font:700 30px/1.1 Fraunces,serif;flex:1}
+.quick{display:flex;gap:8px;margin:12px 0}
+.quick input{flex:1}
+.bundle{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.bundle .nm{flex:1}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+legend{font-weight:700;padding:0 6px}
+.frow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.frow label{flex:1}
+</style>
+<main id="v-sets" class="view hidden"><div class="wrap">
+  <div class="pagehead"><h1>Lernsets</h1></div>
+  <div class="toolbar"><button class="pri" id="btn-newset">Neues Set</button><button class="ghost" id="btn-import">Datei importieren</button><input type="file" id="file-import" accept=".json,.csv,text/csv,application/json" class="hidden"></div>
+  <div class="list" id="sets-list"></div>
+  <section class="sec"><h2>Mitgelieferte Sets</h2><p class="small mut">Sets, die Claude für dich vorbereitet hat und die in der App mitkommen. „Aktualisieren“ fügt nur neue Wörter hinzu, dein Lernfortschritt bleibt.</p><div class="list" id="bundles"></div></section>
+  <section class="sec"><h2>Einstellungen</h2>
+    <fieldset><legend>Design</legend><div class="seg" id="theme-seg"><button data-t="auto">Automatisch</button><button data-t="light">Hell</button><button data-t="dark">Dunkel</button></div></fieldset>
+    <fieldset><legend>Backup</legend><p class="small mut" style="margin:0 0 8px">Alles (Sets, Karten, Fortschritt, Statistik) liegt nur auf diesem Gerät. Speichere ab und zu ein Backup, z. B. in iCloud Drive oder Google Drive.</p><div class="frow"><button class="ghost" id="btn-backup">Backup speichern</button><button class="ghost" id="btn-restore">Backup laden</button><input type="file" id="file-restore" accept=".json,application/json" class="hidden"></div></fieldset>
+    <fieldset><legend>Neue Karten pro Tag</legend><div class="frow"><input type="number" id="set-newper" min="0" max="200" inputmode="numeric"><button class="ghost" id="btn-newper">Speichern</button></div></fieldset>
+  </section>
+</div></main>
+
+<main id="v-set" class="view hidden"><div class="wrap">
+  <div class="pagehead"><button class="ghost" id="set-back">← Sets</button><h1 id="set-name"></h1></div>
+  <p class="mut small" id="set-meta"></p>
+  <div class="quick"><input id="quick-add" placeholder="Neues Wort (Französisch oder Deutsch)" autocomplete="off"><button class="pri" id="btn-quick">Hinzufügen</button></div>
+  <input id="set-search" type="search" placeholder="Im Set suchen" autocomplete="off">
+  <div class="toolbar"><button class="ghost" id="btn-rename">Umbenennen</button><button class="ghost" id="btn-export">Als Datei exportieren</button><button class="ghost" id="btn-delset">Set löschen</button></div>
+  <div class="list" id="cards-list"></div>
+</div></main>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
+.tile{background:var(--soft);border-radius:16px;padding:14px}
+.tile b{display:block;font:700 34px/1.1 Fraunces,serif}
+.tile.k{background:var(--blue);color:var(--blueink)}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:140px;margin-top:8px}
+.days div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;align-items:center;gap:4px}
+.days i{display:block;width:100%;background:var(--blue);border-radius:6px 6px 2px 2px;min-height:3px}
+.days span{font-size:11px;color:var(--mut)}
+.prog{display:grid;gap:10px}
+.prog .r{display:grid;gap:4px}
+.prog .b{height:10px;background:var(--soft);border-radius:9px;overflow:hidden;display:flex}
+.prog .b i{background:var(--grn)}.prog .b u{background:var(--amb)}
+</style>
+<main id="v-stats" class="view hidden"><div class="wrap">
+  <div class="pagehead"><h1>Statistik</h1></div>
+  <div class="tiles" id="st-tiles"></div>
+  <section class="sec"><h2>Wiederholungen, letzte 14 Tage</h2><div class="days" id="st-days"></div></section>
+  <section class="sec"><h2>Fortschritt pro Set</h2><p class="small mut">Grün = sicher (Intervall ab 21 Tagen), orange = in Arbeit.</p><div class="prog" id="st-prog"></div></section>
+  <section class="sec"><h2>Schwierigste Wörter</h2><div class="list" id="st-hard"></div></section>
+</div></main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{align-items:center}.sheet>div{border-radius:20px}}
+.sheet h3{font:700 22px/1.2 Fraunces,serif;margin-bottom:12px}
+.sheet label{display:block;margin-bottom:10px;font-size:14px;font-weight:600}
+.sheet label input,.sheet label textarea,.sheet label select{margin-top:4px;font-weight:400}
+.sheet .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sheet .acts .sp{flex:1}
+#e-status{font-size:14px;color:var(--blue);min-height:20px;margin-bottom:6px}
+.sug{background:light-dark(#eef1ff,#1b2550)!important}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:60;max-width:90vw}
+</style>
+<div class="sheet hidden" id="editor"><div>
+  <h3 id="e-title">Karte</h3>
+  <div id="e-status"></div>
+  <label>Französisch<input id="e-fr" autocomplete="off"></label>
+  <label>Aussprache (deutsche Lautschrift)<input id="e-pron" autocomplete="off"></label>
+  <label>Deutsch<input id="e-de" autocomplete="off"></label>
+  <label>Englisch<input id="e-en" autocomplete="off"></label>
+  <label>Beispielsatz (französisch)<textarea id="e-ex" rows="2"></textarea></label>
+  <label>Übersetzung des Beispiels<input id="e-exde" autocomplete="off"></label>
+  <label>Hinweis<textarea id="e-note" rows="3"></textarea></label>
+  <label>Set<select id="e-set"></select></label>
+  <div class="acts"><button class="ghost" id="e-suggest">Mit Claude ausfüllen</button><span class="sp"></span><button class="ghost" id="e-del">Löschen</button><button class="ghost" id="e-cancel">Abbrechen</button><button class="pri" id="e-save">Speichern</button></div>
+</div></div>
+<div class="sheet hidden" id="prompt"><div>
+  <h3 id="p-title"></h3><label id="p-label"><input id="p-input" autocomplete="off"></label>
+  <div class="acts"><span class="sp"></span><button class="ghost" id="p-cancel">Abbrechen</button><button class="pri" id="p-ok">OK</button></div>
+</div></div>
+<div class="sheet hidden" id="exportbox"><div>
+  <h3>Export</h3><p class="small mut">Die Datei wurde gespeichert bzw. geteilt. Falls nicht: hier markieren und kopieren.</p><textarea id="x-text" rows="10" readonly></textarea>
+  <div class="acts"><span class="sp"></span><button class="pri" id="x-close">Schließen</button></div>
+</div></div>
+<div id="toast" class="hidden"></div>
+
+<nav class="tabs"><a href="#lernen" data-r="lernen"><b>◆</b>Lernen</a><a href="#sets" data-r="sets"><b>☰</b>Sets</a><a href="#statistik" data-r="statistik"><b>▮</b>Statistik</a></nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5;
+const dk=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const endToday=()=>{const x=new Date();x.setHours(23,59,59,999);return x.getTime()};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let db=null,sample=null,bundles=[];
+const S={sets:new Map(),cards:new Map(),stats:{days:{}},settings:{newPerDay:20},ok:{sets:false,cards:false},
+  dir:ls.get('vt-dir','fd'),sel:ls.get('vt-sel',null),study:null,route:'lernen',setId:null,statsDirty:false};
+
+/* ---------- helpers ---------- */
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2600)}
+function banner(m){const b=$('#banner');if(!m){b.classList.add('hidden');return}b.textContent=m;b.classList.remove('hidden')}
+const chains={};
+function write(path,fn){if(!db){toast('Speicher nicht verfügbar');return Promise.resolve()}
+  chains[path]=(chains[path]||Promise.resolve()).then(()=>fn(db.doc(path))).catch(e=>{console.error(e);toast('Speichern fehlgeschlagen: '+(e&&e.message||e))});return chains[path]}
+function armConfirm(btn,label,fn){if(btn.dataset.arm){delete btn.dataset.arm;btn.textContent=btn.dataset.orig;fn();return}
+  btn.dataset.orig=btn.textContent;btn.dataset.arm=1;btn.textContent=label;setTimeout(()=>{if(btn.dataset.arm){delete btn.dataset.arm;btn.textContent=btn.dataset.orig}},3500)}
+const setsSorted=()=>[...S.sets.values()].sort((a,b)=>(a.created||0)-(b.created||0));
+const cardsOf=id=>[...S.cards.values()].filter(c=>c.set===id);
+const st=(c,d)=>c.srs&&c.srs[d];
+function cardState(c){const a=st(c,'fd'),b=st(c,'df');const iv=Math.max(a&&a.ivl||0,b&&b.ivl||0),reps=(a&&a.reps||0)+(b&&b.reps||0);return reps===0?'n':iv>=21?'s':'l'}
+function selected(){const ids=setsSorted().map(s=>s.id);if(!S.sel)return new Set(ids);return new Set(S.sel.filter(i=>S.sets.has(i)))}
+function today(){return S.stats.days&&S.stats.days[dk(Date.now())]||{r:0,n:0}}
+
+/* ---------- SRS ---------- */
+function nextSrs(s0,r){const now=Date.now();const s=s0?{...s0}:{ivl:0,ease:2.5,reps:0,lapses:0};
+  if(r===0){if(s.reps>0)s.lapses=(s.lapses||0)+1;s.ease=Math.max(1.3,s.ease-.2);s.ivl=0;s.due=now;s.reps++;s.last=now;return s}
+  let iv;if(!s.ivl||s.ivl<1){iv=r===1?1:r===2?2:4}else{iv=r===1?s.ivl*1.2:r===2?s.ivl*s.ease:s.ivl*s.ease*1.3;if(r>=2)iv=Math.max(iv,s.ivl+1)}
+  if(r===1)s.ease=Math.max(1.3,s.ease-.15);if(r===3)s.ease=s.ease+.15;
+  s.ivl=Math.max(1,Math.round(iv));s.due=now+s.ivl*DAY;s.reps++;s.last=now;return s}
+function fmtIvl(s){if(!s.ivl)return'gleich';const d=s.ivl;return d<14?d+' T':d<60?Math.round(d/7)+' Wo':d<365?Math.round(d/30)+' Mon':(d/365).toFixed(1)+' J'}
+
+/* ---------- routing ---------- */
+const views={lernen:'#v-lernen',sets:'#v-sets',statistik:'#v-stats',set:'#v-set'};
+function route(){let h=location.hash.slice(1)||'lernen';let r=h;S.setId=null;
+  if(h.startsWith('set-')){r='set';S.setId=h.slice(4)}else if(!views[h])r='lernen';S.route=r;
+  for(const k in views)$(views[k]).classList.toggle('hidden',k!==r);
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.r===r||(r==='set'&&a.dataset.r==='sets')));
+  render();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+function render(){if(S.route==='lernen')renderLearn();else if(S.route==='sets')renderSets();else if(S.route==='set')renderSet();else if(S.route==='statistik')renderStats();
+  const n=S.cards.size;$('#hdr-info').textContent=n?n+' Karten':''}
+
+/* ---------- learn ---------- */
+function counts(ids,dir){const end=endToday();let due=0,fresh=0;
+  for(const c of S.cards.values()){if(!ids.has(c.set))continue;const ds=dir==='mix'?['fd','df']:[dir];
+    const ss=ds.map(d=>st(c,d));if(ss.some(s=>s&&s.reps&&s.due<=end))due++;else if(ss.some(s=>!s||!s.reps))fresh++}
+  return{due,fresh}}
+function renderLearn(){const sets=setsSorted(),sel=selected();
+  document.querySelectorAll('#dir-seg button').forEach(b=>b.classList.toggle('on',b.dataset.d===S.dir));
+  const box=$('#learn-sets');
+  if(!S.ok.sets||!S.ok.cards){box.innerHTML='<p class="mut">Lade deine Sets …</p>'}
+  else if(!sets.length){box.innerHTML='<div class="empty"><p><b>Noch keine Lernsets.</b></p><p class="mut small">Unter „Sets“ kannst du die mitgelieferten Sets importieren, eine Datei hochladen oder ein eigenes Set anlegen.</p><a href="#sets"><button class="pri">Zu den Sets</button></a></div>'}
+  else box.innerHTML=sets.map(s=>{const c=counts(new Set([s.id]),S.dir),n=cardsOf(s.id).length;
+    return`<label><input type="checkbox" data-id="${esc(s.id)}" ${sel.has(s.id)?'checked':''}><span class="nm">${esc(s.name)}<span class="sub small mut">${n} Karten</span></span>${c.due?`<span class="pill due">${c.due} fällig</span>`:''}${c.fresh?`<span class="pill">${c.fresh} neu</span>`:''}</label>`}).join('');
+  const c=counts(sel,S.dir),left=Math.max(0,(S.settings.newPerDay??20)-(today().n||0)),nNew=Math.min(c.fresh,left);
+  $('#h-due').textContent=S.ok.cards?c.due:'–';$('#h-new').textContent=S.ok.cards?nNew:'–';$('#h-streak').textContent=streak();
+  $('#h-due-l').textContent=c.due===1?'Karte heute fällig':'Karten heute fällig';
+  const total=c.due+nNew,btn=$('#btn-start');btn.disabled=!S.ok.cards;
+  btn.textContent=total?`Lernen starten (${total})`:'Extra-Runde üben';
+  $('#learn-extra').textContent=total?'':(S.cards.size?'Für heute ist alles erledigt. Mit „Extra-Runde“ übst du 20 zufällige Karten aus den gewählten Sets.':'')}
+$('#dir-seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dir=b.dataset.d;ls.set('vt-dir',S.dir);renderLearn()});
+$('#learn-sets').addEventListener('change',e=>{const ids=[...document.querySelectorAll('#learn-sets input:checked')].map(i=>i.dataset.id);S.sel=ids;ls.set('vt-sel',ids);renderLearn()});
+$('#btn-start').addEventListener('click',()=>startSession());
+
+function startSession(){const sel=selected(),end=endToday(),due=[],fresh=[],all=[];
+  for(const c of S.cards.values()){if(!sel.has(c.set))continue;
+    let d=S.dir;if(d==='mix'){const a=st(c,'fd'),b=st(c,'df');const da=a&&a.reps&&a.due<=end,db2=b&&b.reps&&b.due<=end;d=da&&!db2?'fd':db2&&!da?'df':Math.random()<.5?'fd':'df'}
+    const s=st(c,d);all.push({id:c.id,d});if(s&&s.reps){if(s.due<=end)due.push({id:c.id,d})}else fresh.push({id:c.id,d})}
+  const left=Math.max(0,(S.settings.newPerDay??20)-(today().n||0));
+  let q=shuffle(due).concat(shuffle(fresh).slice(0,left));let extra=false;
+  if(!q.length){q=shuffle(all).slice(0,20);extra=true}
+  if(!q.length){toast('Wähle mindestens ein Set mit Karten.');return}
+  S.study={q,i:0,total:q.length,flip:false,res:[0,0,0,0],extra};openStudy()}
+function openStudy(){$('#v-study').classList.remove('hidden');document.body.style.overflow='hidden';showCard()}
+function closeStudy(){S.study=null;$('#v-study').classList.add('hidden');document.body.style.overflow='';flushStats();render()}
+$('#st-exit').addEventListener('click',closeStudy);
+function showCard(){const s=S.study,body=$('#st-body');
+  const doneN=s.i;$('#st-bar').style.width=(Math.min(1,doneN/Math.max(1,s.q.length))*100)+'%';$('#st-count').textContent=Math.max(0,s.q.length-s.i)+' übrig';
+  if(s.i>=s.q.length){const n=s.res.reduce((a,b)=>a+b,0),ok=n?Math.round((s.res[2]+s.res[3])/n*100):0;
+    body.innerHTML=`<div class="done"><div class="big">Fertig!</div><p>${n} Bewertungen · ${ok}% gut oder leicht</p><p class="mut small">Nochmal ${s.res[0]} · Schwer ${s.res[1]} · Gut ${s.res[2]} · Leicht ${s.res[3]}</p><button class="pri" id="st-fin">Zurück</button></div>`;
+    $('#st-fin').addEventListener('click',closeStudy);return}
+  const it=s.q[s.i],c=S.cards.get(it.id);if(!c){s.i++;showCard();return}
+  const fd=it.d==='fd',srs=st(c,it.d);const isNew=!srs||!srs.reps;
+  const front=fd?`<div class="w">${esc(c.fr)}</div>`:`<div class="w">${esc(c.de)}</div>`;
+  let back='';if(s.flip){back=`<div class="back">${fd?`${c.pron?`<div class="pr">„${esc(c.pron)}“</div>`:''}<div class="t">${esc(c.de)}</div>`:`<div class="t">${esc(c.fr)}</div>${c.pron?`<div class="pr">„${esc(c.pron)}“</div>`:''}`}
+    ${c.en?`<div class="en">EN: ${esc(c.en)}</div>`:''}${c.ex?`<div class="ex">${esc(c.ex)}${c.exde?`<div class="small mut" style="font-style:normal">${esc(c.exde)}</div>`:''}</div>`:''}${c.note?`<div class="nt">${esc(c.note)}</div>`:''}</div>`}
+  const setName=(S.sets.get(c.set)||{}).name||'';
+  body.innerHTML=`<div class="card" id="st-card"><div class="tag">${esc(setName)} · ${fd?'Französisch → Deutsch':'Deutsch → Französisch'}${isNew?' · neu':''}</div><div class="front">${front}</div>${back}${s.flip?'':'<div class="hint">Tippen zum Umdrehen</div>'}</div>`+
+   (s.flip?`<div class="rate">${['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button class="r${r}" data-r="${r}">${l}<small>${fmtIvl(nextSrs(srs,r))}</small></button>`).join('')}</div>`:'<button class="pri flipbtn" id="st-flip">Antwort zeigen</button>');
+  $('#st-card').addEventListener('click',()=>{if(!s.flip){s.flip=true;showCard()}});
+  const fb=$('#st-flip');if(fb)fb.addEventListener('click',()=>{s.flip=true;showCard()});
+  body.querySelectorAll('.rate button').forEach(b=>b.addEventListener('click',()=>rate(+b.dataset.r)))}
+function rate(r){const s=S.study,it=s.q[s.i],c=S.cards.get(it.id);if(!c)return;
+  const old=st(c,it.d),wasNew=!old||!old.reps,ns=nextSrs(old,r);
+  const srs={...(c.srs||{}),[it.d]:ns};S.cards.set(c.id,{...c,srs});
+  write('cards/'+c.id,ref=>ref.update({srs}));
+  s.res[r]++;bumpStats(wasNew);
+  if(r===0){const pos=Math.min(s.q.length,s.i+3+Math.floor(Math.random()*3));s.q.splice(pos,0,it)}
+  s.i++;s.flip=false;showCard()}
+addEventListener('keydown',e=>{if(!S.study||e.target.closest('input,textarea'))return;
+  if(!S.study.flip&&(e.key===' '||e.key==='Enter')){e.preventDefault();S.study.flip=true;showCard()}
+  else if(S.study.flip&&/^[1-4]$/.test(e.key))rate(+e.key-1);else if(e.key==='Escape')closeStudy()});
+
+/* ---------- stats ---------- */
+let statsT;
+function bumpStats(wasNew){const k=dk(Date.now());const days={...(S.stats.days||{})};const t={...(days[k]||{r:0,n:0})};t.r++;if(wasNew)t.n++;days[k]=t;S.stats={...S.stats,days};S.statsDirty=true;clearTimeout(statsT);statsT=setTimeout(flushStats,1500)}
+function flushStats(){clearTimeout(statsT);if(!S.statsDirty)return;const data={days:S.stats.days};write('meta/stats',ref=>ref.set(data)).then(()=>{S.statsDirty=false})}
+function streak(){const d=S.stats.days||{};let n=0,t=new Date();if(!(d[dk(t)]&&d[dk(t)].r))t.setDate(t.getDate()-1);
+  while(d[dk(t)]&&d[dk(t)].r){n++;t.setDate(t.getDate()-1)}return n}
+function renderStats(){const cs=[...S.cards.values()],end=endToday();let learned=0,safe=0,due=0;
+  for(const c of cs){const k=cardState(c);if(k!=='n')learned++;if(k==='s')safe++;if(['fd','df'].some(d=>{const s=st(c,d);return s&&s.reps&&s.due<=end}))due++}
+  const tot=Object.values(S.stats.days||{}).reduce((a,b)=>a+(b.r||0),0);
+  $('#st-tiles').innerHTML=[['Serie',streak()+' T','k'],['Karten',cs.length],['Gelernt',learned],['Sicher',safe],['Heute fällig',due],['Wiederholungen',tot]].map(([l,v,k])=>`<div class="tile ${k||''}"><b>${v}</b>${l}</div>`).join('');
+  const ds=[];for(let i=13;i>=0;i--){const t=new Date();t.setDate(t.getDate()-i);ds.push(t)}
+  const vals=ds.map(t=>(S.stats.days||{})[dk(t)]?.r||0),mx=Math.max(1,...vals);
+  $('#st-days').innerHTML=ds.map((t,i)=>`<div title="${vals[i]}"><span>${vals[i]||''}</span><i style="height:${vals[i]/mx*100}%"></i><span>${t.getDate()}.</span></div>`).join('');
+  $('#st-prog').innerHTML=setsSorted().map(s=>{const cc=cardsOf(s.id),n=cc.length||1,sf=cc.filter(c=>cardState(c)==='s').length,ln=cc.filter(c=>cardState(c)==='l').length;
+    return`<div class="r"><div class="frow"><b style="flex:1">${esc(s.name)}</b><span class="small mut">${sf+ln} / ${cc.length} gelernt</span></div><div class="b"><i style="width:${sf/n*100}%"></i><u style="width:${ln/n*100}%"></u></div></div>`}).join('')||'<p class="mut">Noch keine Sets.</p>';
+  const hard=cs.map(c=>({c,l:(st(c,'fd')?.lapses||0)+(st(c,'df')?.lapses||0),e:Math.min(st(c,'fd')?.ease??9,st(c,'df')?.ease??9)})).filter(x=>x.l>0).sort((a,b)=>b.l-a.l||a.e-b.e).slice(0,10);
+  $('#st-hard').innerHTML=hard.length?hard.map(x=>`<button class="item" data-id="${esc(x.c.id)}"><span class="nm">${esc(x.c.fr)}<span class="sub">${esc(x.c.de)}</span></span><span class="pill">${x.l}× vergessen</span></button>`).join(''):'<p class="mut">Noch keine – sobald du Karten mit „Nochmal“ bewertest, erscheinen sie hier.</p>'}
+$('#st-hard').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openEditor(b.dataset.id)});
+
+/* ---------- sets ---------- */
+function renderSets(){const box=$('#sets-list'),sets=setsSorted();
+  box.innerHTML=!S.ok.sets?'<p class="mut">Lade …</p>':sets.length?sets.map(s=>{const cc=cardsOf(s.id);const ln=cc.filter(c=>cardState(c)!=='n').length;
+    return`<a class="item" href="#set-${esc(s.id)}" style="text-decoration:none;color:inherit"><span class="nm">${esc(s.name)}<span class="sub">${cc.length} Karten · ${ln} gelernt</span></span><span class="mut">›</span></a>`}).join(''):'<div class="empty"><p class="mut">Noch keine Sets. Importiere unten eines von Claude oder lege ein neues an.</p></div>';
+  const bx=$('#bundles');
+  bx.innerHTML=bundles.length?bundles.map((b,i)=>{const ex=[...S.sets.values()].find(s=>s.src===b.key);
+    return`<div class="bundle"><span class="nm"><b>${esc(b.name)}</b><span class="sub small mut">${b.count} Karten${b.desc?' · '+esc(b.desc):''}</span></span><button class="${ex?'ghost':'pri'}" data-b="${i}" ${S.ok.sets?'':'disabled'}>${ex?'Aktualisieren':'Importieren'}</button></div>`}).join(''):'<p class="mut small">Keine bereitgestellten Sets gefunden.</p>';
+  const th=ls.get('vt-theme','auto');document.querySelectorAll('#theme-seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===th));
+  const np=$('#set-newper');if(document.activeElement!==np)np.value=S.settings.newPerDay??20}
+$('#bundles').addEventListener('click',async e=>{const b=e.target.closest('[data-b]');if(!b)return;b.disabled=true;
+  try{const meta=bundles[+b.dataset.b];const r=await fetch(meta.file);if(!r.ok)throw new Error('Datei nicht gefunden');const data=await r.json();await importSet(data.name||meta.name,data.cards||[],meta.key)}
+  catch(err){toast('Import fehlgeschlagen: '+err.message)}finally{b.disabled=false}});
+async function loadBundles(){try{const r=await fetch('sets/index.json',{cache:'no-store'});if(r.ok){bundles=(await r.json()).sets||[];render()}}catch(e){}}
+
+async function importSet(name,cards,src){if(!db){toast('Speicher nicht verfügbar');return}
+  let set=src?[...S.sets.values()].find(s=>s.src===src):null;const now=Date.now();
+  if(!set){const id=rid();set={id,name,created:now,...(src?{src}:{})};await write('sets/'+id,ref=>ref.set({name,created:now,...(src?{src}:{})}))}
+  const have=new Set(cardsOf(set.id).map(c=>(c.fr||'').trim().toLowerCase()));
+  const todo=cards.filter(c=>c&&(c.fr||c.de)&&!have.has(String(c.fr||'').trim().toLowerCase()));
+  if(!todo.length){toast('Schon aktuell – keine neuen Wörter.');return}
+  let n=0;const clean=c=>{const o={set:set.id,created:Date.now()};for(const k of['fr','pron','de','en','ex','exde','note'])if(c[k])o[k]=String(c[k]).slice(0,1500);return o};
+  for(let i=0;i<todo.length;i+=4){await Promise.all(todo.slice(i,i+4).map(c=>{const id=rid();return write('cards/'+id,ref=>ref.set(clean(c))).then(()=>{n++;banner(`Importiere „${name}“: ${n} / ${todo.length}`)})}))}
+  banner('');toast(`${n} Karten in „${name}“ importiert.`)}
+function parseCSV(t){const rows=[];let row=[],f='',q=false;const sep=(t.split('\n')[0].match(/;/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?';':',';
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===sep){row.push(f);f=''}else if(ch==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(ch!=='\r')f+=ch}
+  if(f||row.length){row.push(f);rows.push(row)}
+  const head=rows.shift().map(h=>h.trim().toLowerCase());const map={fr:['fr','französisch','francais','français'],pron:['pron','aussprache','lautschrift'],de:['de','deutsch'],en:['en','englisch','english'],ex:['ex','beispiel','satz','beispielsatz'],exde:['exde'],note:['note','hinweis']};
+  const idx={};for(const k in map)idx[k]=head.findIndex(h=>map[k].includes(h));
+  return rows.filter(r=>r.some(x=>x.trim())).map(r=>{const o={};for(const k in idx)if(idx[k]>=0)o[k]=(r[idx[k]]||'').trim();return o})}
+$('#btn-import').addEventListener('click',()=>$('#file-import').click());
+$('#file-import').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const t=await f.text();let name=f.name.replace(/\.(json|csv)$/i,''),cards;
+    if(/\.csv$/i.test(f.name)||!/^\s*[\[{]/.test(t))cards=parseCSV(t);else{const j=JSON.parse(t);if(Array.isArray(j))cards=j;else{cards=j.cards||[];name=j.name||name}}
+    if(!cards.length)throw new Error('keine Karten gefunden');await importSet(name,cards,null)}catch(err){toast('Import fehlgeschlagen: '+err.message)}});
+$('#btn-newset').addEventListener('click',()=>ask('Neues Set','Name des Sets','',async v=>{const id=rid(),now=Date.now();await write('sets/'+id,ref=>ref.set({name:v,created:now}));location.hash='set-'+id}));
+$('#theme-seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ls.set('vt-theme',b.dataset.t);applyTheme();renderSets()});
+$('#btn-newper').addEventListener('click',()=>{const v=Math.max(0,Math.min(200,parseInt($('#set-newper').value,10)||0));S.settings={...S.settings,newPerDay:v};write('meta/settings',ref=>ref.set(S.settings));toast('Gespeichert: '+v+' neue Karten pro Tag')});
+const origTheme=document.documentElement.getAttribute('data-theme');
+function applyTheme(){const t=ls.get('vt-theme','auto');if(t==='auto'){if(origTheme)document.documentElement.setAttribute('data-theme',origTheme);else document.documentElement.removeAttribute('data-theme')}else document.documentElement.setAttribute('data-theme',t)}
+applyTheme();
+
+/* ---------- one set ---------- */
+function renderSet(){const s=S.sets.get(S.setId);if(!s){$('#set-name').textContent=S.ok.sets?'Set nicht gefunden':'Lade …';$('#cards-list').innerHTML='';$('#set-meta').textContent='';return}
+  $('#set-name').textContent=s.name;const cc=cardsOf(s.id).sort((a,b)=>(a.created||0)-(b.created||0));
+  const q=$('#set-search').value.trim().toLowerCase();const f=q?cc.filter(c=>[c.fr,c.de,c.en].some(x=>(x||'').toLowerCase().includes(q))):cc;
+  $('#set-meta').textContent=`${cc.length} Karten · ${cc.filter(c=>cardState(c)==='s').length} sicher · ${cc.filter(c=>cardState(c)==='l').length} in Arbeit`;
+  $('#cards-list').innerHTML=f.map(c=>{const k=cardState(c);return`<button class="item" data-id="${esc(c.id)}"><i class="dot ${k==='n'?'':k}"></i><span class="nm">${esc(c.fr)}<span class="sub">${esc(c.de)}</span></span></button>`}).join('')||`<p class="mut">${q?'Nichts gefunden.':'Noch keine Karten. Tippe oben ein Wort ein.'}</p>`}
+$('#set-search').addEventListener('input',renderSet);
+$('#set-back').addEventListener('click',()=>{location.hash='sets'});
+$('#cards-list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openEditor(b.dataset.id)});
+$('#btn-rename').addEventListener('click',()=>{const s=S.sets.get(S.setId);if(s)ask('Set umbenennen','Neuer Name',s.name,v=>write('sets/'+s.id,ref=>ref.update({name:v})))});
+$('#btn-delset').addEventListener('click',e=>{const s=S.sets.get(S.setId);if(!s)return;const cc=cardsOf(s.id);
+  armConfirm(e.currentTarget,`Wirklich löschen (${cc.length} Karten)?`,async()=>{location.hash='sets';for(const c of cc)await write('cards/'+c.id,ref=>ref.delete());await write('sets/'+s.id,ref=>ref.delete());toast('Set gelöscht')})});
+$('#btn-export').addEventListener('click',()=>{const s=S.sets.get(S.setId);if(!s)return;
+  const data={name:s.name,cards:cardsOf(s.id).map(c=>{const o={};for(const k of['fr','pron','de','en','ex','exde','note'])if(c[k])o[k]=c[k];return o})};
+  const txt=JSON.stringify(data,null,1);download(s.name.replace(/[^\w\-äöüÄÖÜ ]+/g,'').trim()+'.json',txt);$('#x-text').value=txt;$('#exportbox').classList.remove('hidden')});
+$('#x-close').addEventListener('click',()=>$('#exportbox').classList.add('hidden'));
+function quickAdd(){const v=$('#quick-add').value.trim();if(!v||!S.setId)return;$('#quick-add').value='';
+  openEditor(null,S.setId,{input:v});}
+$('#btn-quick').addEventListener('click',quickAdd);
+$('#quick-add').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();quickAdd()}});
+
+/* ---------- prompt dialog ---------- */
+let askCb=null;
+function ask(title,label,val,cb){$('#p-title').textContent=title;$('#p-label').firstChild.textContent=label;$('#p-input').value=val||'';askCb=cb;$('#prompt').classList.remove('hidden');setTimeout(()=>$('#p-input').focus(),50)}
+if(!$('#p-label').firstChild||$('#p-label').firstChild.nodeType!==3)$('#p-label').insertBefore(document.createTextNode(''),$('#p-input'));
+function askDone(ok){const v=$('#p-input').value.trim();$('#prompt').classList.add('hidden');if(ok&&v&&askCb)askCb(v);askCb=null}
+$('#p-ok').addEventListener('click',()=>askDone(true));$('#p-cancel').addEventListener('click',()=>askDone(false));
+$('#p-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();askDone(true)}});
+
+/* ---------- editor ---------- */
+const F=['fr','pron','de','en','ex','exde','note'];let edId=null,sugAbort=null,sugFilled=new Set();
+function openEditor(id,setId,pre){edId=id;const c=id?S.cards.get(id):null;sugFilled=new Set();
+  $('#e-title').textContent=c?'Karte bearbeiten':'Neue Karte';$('#e-status').textContent='';
+  for(const k of F){const el=$('#e-'+k);el.value=c?c[k]||'':'';el.classList.remove('sug')}
+  $('#e-set').innerHTML=setsSorted().map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('#e-set').value=c?c.set:(setId||S.setId||(setsSorted()[0]||{}).id||'');
+  $('#e-del').classList.toggle('hidden',!c);$('#e-suggest').classList.toggle('hidden',!sample);
+  $('#editor').classList.remove('hidden');
+  if(pre&&pre.input){const v=pre.input;const looksDe=/[äöüß]/i.test(v)&&!/[éèêàçùœâîôû]/i.test(v);$(looksDe?'#e-de':'#e-fr').value=v;if(sample)suggest();else setTimeout(()=>$(looksDe?'#e-fr':'#e-de').focus(),50)}
+  else setTimeout(()=>$('#e-fr').focus(),50)}
+function closeEditor(){if(sugAbort)sugAbort.abort();$('#editor').classList.add('hidden');edId=null}
+$('#e-cancel').addEventListener('click',closeEditor);
+$('#editor').addEventListener('click',e=>{if(e.target.id==='editor')closeEditor()});
+$('#e-save').addEventListener('click',()=>{const o={};for(const k of F){const v=$('#e-'+k).value.trim();if(v)o[k]=v}
+  if(!o.fr||!o.de){toast('Französisch und Deutsch brauchen einen Eintrag.');return}
+  const set=$('#e-set').value;if(!set){toast('Lege zuerst ein Set an.');return}
+  if(edId){const c=S.cards.get(edId);write('cards/'+edId,ref=>ref.set({...o,set,created:c&&c.created||Date.now(),...(c&&c.srs?{srs:c.srs}:{})}))}
+  else{const id=rid();write('cards/'+id,ref=>ref.set({...o,set,created:Date.now()}))}
+  toast('Gespeichert');closeEditor()});
+$('#e-del').addEventListener('click',e=>{if(!edId)return;const id=edId;armConfirm(e.currentTarget,'Wirklich löschen?',()=>{write('cards/'+id,ref=>ref.delete());closeEditor();toast('Karte gelöscht')})});
+$('#e-suggest').addEventListener('click',()=>suggest(true));
+['#e-fr','#e-de'].forEach(s=>$(s).addEventListener('blur',()=>{const a=$('#e-fr').value.trim(),b=$('#e-de').value.trim();if(!edId&&sample&&(a?!b:b)&&!sugFilled.size)suggest()}));
+F.forEach(k=>$('#e-'+k).addEventListener('input',()=>{$('#e-'+k).classList.remove('sug');sugFilled.delete(k)}));
+async function suggest(force){if(!sample)return;const fr=$('#e-fr').value.trim(),de=$('#e-de').value.trim();const input=fr||de;if(!input){toast('Erst ein Wort eingeben.');return}
+  if(sugAbort)sugAbort.abort();const ac=new AbortController();sugAbort=ac;$('#e-status').textContent='Claude schlägt Übersetzung und Aussprache vor …';
+  const prompt=`Du hilfst einem deutschen Muttersprachler (Französisch-Niveau B2–C1) beim Anlegen einer Vokabelkarte.
+Eingabe: "${input}" (Sprache: ${fr?'Französisch':'Deutsch'}).${fr&&de?` Gewünschte deutsche Bedeutung: "${de}".`:''}
+Gib NUR ein JSON-Objekt zurück mit diesen Feldern:
+- "fr": der französische Ausdruck, korrekt geschrieben (Nomen mit Artikel, Adjektive mit weiblicher Form, z. B. "affreux / affreuse").
+- "pron": Aussprache in DEUTSCHER Lautschrift mit Bindestrichen zwischen Silben. Regeln: Nasale als ã, õ, ẽ; weiches sch (wie in Garage) als j; hartes sch als sch; scharfes s als ss; stummes e als ö; "oi" als ua; ü und ö wie im Deutschen. Beispiele: relou → rö-lu, Ça fait un bail → ssa fä ẽ baj, ailleurs → a-jör, genre → jãr.
+- "de": deutsche Bedeutung(en), knapp, mit Register-Hinweis in Klammern falls umgangssprachlich.
+- "en": englische Übersetzung, knapp.
+- "ex": ein typischer, natürlicher französischer Beispielsatz.
+- "exde": deutsche Übersetzung des Beispielsatzes.
+- "note": ein bis zwei kurze Sätze auf Deutsch zu Gebrauch, Register, Konstruktion oder verwandten Ausdrücken.`;
+  try{const r=await sample.json(prompt,{modelTier:'quick',signal:ac.signal});if(ac.signal.aborted||$('#editor').classList.contains('hidden'))return;
+    let n=0;for(const k of F){const el=$('#e-'+k),v=r&&typeof r[k]==='string'?r[k].trim():'';if(!v)continue;if(force||!el.value.trim()||sugFilled.has(k)){if(k==='fr'&&fr&&!force&&!v.toLowerCase().includes(fr.toLowerCase()))continue;el.value=v;el.classList.add('sug');sugFilled.add(k);n++}}
+    $('#e-status').textContent=n?'Vorschlag eingetragen (blau markiert) – prüfen, anpassen, speichern.':'Keine neuen Vorschläge.'}
+  catch(err){if(ac.signal.aborted)return;const c=err&&err.code;$('#e-status').textContent=c==='not_granted'?'Vorschläge wurden nicht erlaubt.':c==='rate_limited'?'Gerade zu viele Anfragen – bitte gleich nochmal.':'Vorschlag fehlgeschlagen. Bitte selbst ausfüllen oder nochmal versuchen.';if(c==='not_granted'){sample=null;$('#e-suggest').classList.add('hidden')}}}
+
+/* ---------- boot ---------- */
+const KEY='vt-data-v1';const subs=[];let DATA={docs:{}};
+try{DATA=JSON.parse(localStorage.getItem(KEY))||{docs:{}};DATA.docs=DATA.docs||{}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(DATA))}catch(e){banner('Speichern auf dem Gerät nicht möglich (Speicher voll oder privater Modus).')}}
+let pend;function schedule(){clearTimeout(pend);pend=setTimeout(()=>subs.forEach(f=>f()),30)}
+const snapDoc=p=>({exists:p in DATA.docs,id:p.split('/').pop(),data:()=>DATA.docs[p],metadata:{fromCache:false}});
+const clone=d=>JSON.parse(JSON.stringify(d));
+const localDb={collection:c=>({onSnapshot(cb){const f=()=>cb({docs:Object.keys(DATA.docs).filter(k=>k.startsWith(c+'/')&&k.split('/').length===2).map(snapDoc),metadata:{fromCache:false}});subs.push(f);f()}}),
+  doc:p=>({async set(d){DATA.docs[p]=clone(d);persist();schedule()},async update(d){DATA.docs[p]={...(DATA.docs[p]||{}),...clone(d)};persist();schedule()},async delete(){delete DATA.docs[p];persist();schedule()},onSnapshot(cb){const f=()=>cb(snapDoc(p));subs.push(f);f()}})};
+function download(name,txt){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){}}
+$('#btn-backup').addEventListener('click',()=>{flushStats();const txt=JSON.stringify({app:'vokabeltrainer',version:1,saved:Date.now(),docs:DATA.docs});download('vokabeltrainer-backup-'+dk(Date.now())+'.json',txt);toast('Backup erstellt')});
+$('#btn-restore').addEventListener('click',()=>$('#file-restore').click());
+$('#file-restore').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j||j.app!=='vokabeltrainer'||!j.docs)throw new Error('kein Backup dieser App');
+    const btn=$('#btn-restore');armConfirm(btn,'Alles ersetzen? Nochmal tippen',()=>{DATA={docs:j.docs};persist();S.statsDirty=false;schedule();toast('Backup geladen')});toast('Tippe „Alles ersetzen?“ zum Bestätigen')}
+  catch(err){toast('Backup laden fehlgeschlagen: '+err.message)}});
+function init(){db=localDb;
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  const done=()=>{if(!S.study)render();else renderHdr()};
+  db.collection('sets').onSnapshot(s=>{S.sets=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));S.ok.sets=true;done()});
+  db.collection('cards').onSnapshot(s=>{S.cards=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));S.ok.cards=true;done()});
+  db.doc('meta/stats').onSnapshot(s=>{if(!S.statsDirty&&s.exists)S.stats=s.data();done()});
+  db.doc('meta/settings').onSnapshot(s=>{if(s.exists)S.settings={newPerDay:20,...s.data()};done()})}
+function renderHdr(){const n=S.cards.size;$('#hdr-info').textContent=n?n+' Karten':''}
+init();route();loadBundles();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+addEventListener('pagehide',flushStats);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushStats()});
+}
+</script>
+</body>
+</html>
