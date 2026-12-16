@@ -1,0 +1,7 @@
+{
+ "sets": [
+  {"key": "hauptliste", "name": "Hauptliste", "file": "sets/hauptliste.json", "count": 47, "desc": "Wörter aus Büchern & Alltag"},
+  {"key": "verlan", "name": "Verlan", "file": "sets/verlan.json", "count": 22, "desc": "Silben umgedreht"},
+  {"key": "instagram", "name": "Instagram", "file": "sets/instagram.json", "count": 70, "desc": "Slang & Redewendungen aus Reels"}
+ ]
+}
